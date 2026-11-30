@@ -14,7 +14,7 @@ A seção 1 baixa o MACCROBAT sozinha; se o download falhar (o figshare às veze
 
 As células de treino (3.2, 4.2, 6.3) pulam o treino quando o modelo já está gravado em `models/`; para treinar de novo, mude `RETRAIN = True` na seção 0. No Colab, os modelos ficam no Drive (`MyDrive/mc896_modelos`), para não sumirem quando a sessão fecha.
 
-A seção 5.4 não rotula de novo se `relations_llm` e `entities_llm` já existem (`RELABEL_LLM = False`). A seção 7 reaproveita `entities_pred` e `relations_pred` se os dois existem e nenhum modelo foi treinado na sessão.
+As seções 5.4 e 5.5 não rotulam de novo se os arquivos de rótulos do LLM já existem (`RELABEL_LLM = False`). A 5.5 rotula sentenças a mais: um sorteio (`*_llm_extra`, entra no treino e no dev) e sentenças com gatilho causal (`*_llm_causal`, só no treino). A seção 7 reaproveita `entities_pred` e `relations_pred` se os dois existem e nenhum modelo foi treinado na sessão.
 
 **Rodar na própria máquina (sem GPU):** com os arquivos de `data/interim/` do repositório, as seções 1, 2, 5, 8 e 9 rodam em minutos. O treino dos modelos e a inferência da seção 7 (cerca de 900 mil pares de relação) exigem GPU; sem GPU, o treino é pulado (`TRAIN_ON_CPU = False`). Para rodar as avaliações (3.3, 4.3, 6.4) localmente, copie a pasta `mc896_modelos` do Drive para `project3/models/`.
 
@@ -31,7 +31,7 @@ A seção 5.4 não rotula de novo se `relations_llm` e `entities_llm` já existe
 | 2. Baselines P1 e P2 | `entities_baseline` |
 | 3. Modelo de entidades | `models/ner/` |
 | 4. Modelo de negação | `models/negacao/` |
-| 5. LLM rotula relações | `relations_llm`, `entities_llm`, `llm_cache.jsonl`, `llm_pendentes.jsonl`, `revisao_llm.csv` |
+| 5. LLM rotula relações | `relations_llm*`, `entities_llm*`, `llm_cache.jsonl`, `llm_pendentes.jsonl`, `revisao_llm.csv` |
 | 6. Modelo de relações | `models/relacoes/` |
 | 7. Inferência no MultiCaRe | `entities_pred`, `relations_pred` |
 | 8. Grafo | `nodes`, `edges` |
