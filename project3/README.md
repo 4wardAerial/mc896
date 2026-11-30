@@ -129,9 +129,9 @@ def masked_bce(logits, targets, mask, pos_weight=None):
 
 ## Fonte de Dados Adicionais
 
-- **Nome:** **MACCROBAT2018** (*Medical Case Reports Annotated Corpus*)
-- **Link:** [https://figshare.com/articles/dataset/MACCROBAT2018/9764942](https://figshare.com/articles/dataset/MACCROBAT2018/9764942)
-- **Resumo:** Conjunto de **200 relatos de casos clínicos** extraídos do PubMed Central e anotados no formato padrão **BRAT** (`.txt` e `.ann`), contendo anotações de 16 classes de entidades biomédicas, atributos de polaridade (`POS`, `NEG`, `UNCERTAIN`) e relações direcionadas (`MODIFY` e `CAUSE`).
+- **Nome:** **MACCROBAT2020** (*Medical Case Reports Annotated Corpus*)
+- **Link:** [https://figshare.com/articles/dataset/MACCROBAT2020/9764942](https://figshare.com/articles/dataset/MACCROBAT2020/9764942)
+- **Resumo:** Conjunto de **200 relatos de casos clínicos** extraídos do PubMed Central e anotados no formato padrão **BRAT** (`.txt` e `.ann`), com **41 tipos de entidade**, um atributo de polaridade (`NEG`, `UNCERTAIN` e variantes; a ausência dele equivale a `POS`) e **8 tipos de relação** (`MODIFY`, `OVERLAP`, `BEFORE`, `AFTER`, `SUB_PROCEDURE`, `IDENTICAL`, `CAUSE`, `CO-OCCURRENCE`). O projeto usa 16 dos tipos de entidade (mapeados para os 7 tipos de nó do grafo) e as relações `MODIFY` e `CAUSE`.
 - **Papel no Projeto:**
   1. **Treinamento e Validação Supervisionada:** Fornece os conjuntos de treino (140 documentos), validação (30 documentos) e teste (30 documentos) para os modelos BioBERT de NER, Negação e Extração de Relações.
   2. **Benchmark Unificado:** Permite avaliar objetivamente os extratores dos Projetos 1, 2 e 3 sobre as mesmas anotações-ouro humanas, tanto em casamento exato (*exact*) quanto por sobreposição (*overlap*).
@@ -171,7 +171,7 @@ O grafo de conhecimento segue o **Modelo de Grafos de Propriedades** (*Property 
 ## Ferramentas
 
 - **PyTorch & Hugging Face `transformers`:** Base para o *fine-tuning* e inferência em lotes com precisão mista (`fp16` via `torch.autocast`) dos três modelos baseados em `dmis-lab/biobert-base-cased-v1.2` (NER, Negação e Relações).
-- **Anthropic SDK (`anthropic`) & `Pydantic`:** Utilizados na Seção 5 para anotação automatizada com saída JSON garantida (`SentenceLabels`), controle de concorrência com `ThreadPoolExecutor` e cache persistente em disco (`llm_cache.jsonl`) via hash SHA-1 dos *prompts*.
+- **Anthropic SDK (`anthropic`) & `Pydantic`:** A Seção 5 tem o caminho de anotação automatizada por API, com saída JSON validada (`SentenceLabels`), concorrência com `ThreadPoolExecutor` e cache persistente em disco (`llm_cache.jsonl`) indexado pelo hash SHA-1 dos *prompts*. Como a equipe não tinha chave de API, os rótulos foram gerados fora do notebook: a seção grava os *prompts* sem resposta em `llm_pendentes.jsonl`, as respostas do Claude, no mesmo formato JSON, são acrescentadas ao `llm_cache.jsonl`, e o notebook as lê do cache.
 - **`scikit-learn` & `sklearn-crfsuite`:** Implementação do *baseline* sequencial CRF do P2 e cálculo das métricas de avaliação (`precision_recall_fscore_support`, `f1_score`).
 - **`pandas`, `pyarrow` & `NumPy`:** Manipulação eficiente dos arquivos `.parquet` do MultiCaRe, geração vetorizada de pares candidatos por autojunção (*self-join*) e cálculo vetorizado de intervalos de confiança via *bootstrap*.
 - **`NetworkX` & `Matplotlib`:** Construção, extração de subgrafos e geração das figuras comparativas de desempenho e topologia do grafo em `assets/images/`.
@@ -212,7 +212,9 @@ Os arquivos de métricas consolidados são exportados na Seção 9 para `data/pr
 ![Comparação de F1 na Classificação de Negação](assets/images/negacao_teste_f1.png)
 
 
-### 3. Extração de Relações e Calibração do LLM
+### 3. Calibração do LLM (CAUSE, dev + teste do MACCROBAT)
+
+O mesmo *prompt* usado no MultiCaRe foi aplicado às entidades-ouro do dev e do teste do MACCROBAT, e o `CAUSE` do LLM foi comparado com o `CAUSE` humano. A precisão baixa vem em boa parte de causas reais que o MACCROBAT não anotou, como mostram os exemplos de "falso positivo" abaixo.
 
 | Label | Precision | Recall | F1 | TP | Pred | Gold |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -236,10 +238,10 @@ Os arquivos de métricas consolidados são exportados na Seção 9 para `data/pr
 | thrombocytopenia | rash | False | True | purpuric rash (figure 1) secondary to acute thrombocytopenia |
 | varicella infection | thrombocytopenia | False | True | thrombocytopenia presumed to be due to varicella infection |
 
-![Comparação de F1 na Extração de Relações](assets/images/relacoes_f1.png)
 
+### 4. Extração de Relações (P2 regras × P3 BioBERT)
 
-### 4. Comparação Estrutural dos Grafos (MultiCaRe)
+Avaliação sobre entidades-ouro: `MODIFY` e `CAUSE` contra o teste do MACCROBAT (humano); `CAUSE`, `TREATS` e `REVEALS` contra o teste dos rótulos do LLM. `F1_min` e `F1_max` formam o IC 95% por *bootstrap* por documento.
 
 | Ouro | Modelo | Label | Precision | Recall | F1 | F1_min | F1_max | TP | Pred | Gold |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -253,6 +255,8 @@ Os arquivos de métricas consolidados são exportados na Seção 9 para `data/pr
 | LLM | P3 BioBERT | REVEALS | 0.819 | 0.888 | 0.852 | 0.782 | 0.914 | 158 | 193 | 178 |
 | LLM | P3 BioBERT | TREATS | 0.587 | 0.902 | 0.712 | 0.584 | 0.814 | 37 | 63 | 41 |
 
+Efeito do limiar por relação escolhido no dev, em comparação com o limiar fixo de 0,5 (métricas no teste):
+
 | Ouro | Label | F1 (0.5) | F1 (dev) | Precision (dev) | Recall (dev) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | humano | CAUSE | 0.256 | 0.340 | 0.214 | 0.818 |
@@ -261,16 +265,58 @@ Os arquivos de métricas consolidados são exportados na Seção 9 para `data/pr
 | LLM | REVEALS | 0.824 | 0.852 | 0.819 | 0.888 |
 | LLM | TREATS | 0.712 | 0.712 | 0.587 | 0.902 |
 
+![Comparação de F1 na Extração de Relações](assets/images/relacoes_f1.png)
+
+
+### 5. Inferência no MultiCaRe e Comparação dos Grafos
+
+Os três modelos rodaram em cadeia sobre os 3.056 casos do MultiCaRe (cerca de 900 mil pares candidatos de relação, ~20 min em GPU T4). Resultado: cerca de 294 mil entidades (5,9% negadas e 1,5% incertas) e 145 mil relações (`MODIFY` 104 mil, `REVEALS` 26 mil, `TREATS` 11,9 mil, `CAUSE` 2,9 mil).
+
+| | P1 regras | P2 CRF | P3 BioBERT |
+| :--- | :---: | :---: | :---: |
+| Nós `Diagnosis` | 57 | 80 | 6.757 |
+| Nós `Symptom` | 93 | 125 | 11.692 |
+| Nós `Exam` | 73 | 331 | 17.408 |
+| Nós `Treatment` | 92 | 100 | 10.064 |
+| Nós `ExamResult`, `History`, `FamilyHistory` | 0 | 0 | 38.407 |
+| Arestas paciente → entidade (presentes) | 21.814 | 18.808 | 138.322 |
+| Arestas negadas (`NEG_*`) | 0 | 0 | 16.401 |
+| Arestas entidade → entidade (`CAUSE`, `TREATS`, `REVEALS`) | 0 | 0 | 31.827 |
+| Arestas `HAS_RESULT` | 0 | 0 | 34.503 |
+| Tipos de aresta | 4 | 4 | 14 |
+
+Os três grafos têm os mesmos 3.056 nós `Patient`. A tabela completa fica em `data/processed/results_graphs.csv`.
+
 ![Tamanho dos Grafos P1, P2 e P3](assets/images/nos_arestas_grafo.png)
 
 ![Visualização do Grafo P3](assets/images/grafo_pmc9387390_01.png)
 
 
-### Aplicação
+### Aplicação: apoio ao diagnóstico diferencial
 
-> `<TODO no notebook (Seção 9): descrever aqui a aplicação prática desenvolvida sobre o grafo de conhecimento do P3 - ex.: suporte a diagnóstico diferencial, busca de casos clínicos semelhantes, exploração interativa de cadeias CAUSE/TREATS/REVEALS - e inserir capturas de tela de seu funcionamento>`
->
-> ![Captura de Tela da Aplicação](assets/images/aplicacao-tela1.png)
+A aplicação usa o grafo para sugerir diagnósticos a partir dos achados de um caso (sintomas, exames, história). Ela fica fora do notebook, em [`src/aplicacao/`](src/aplicacao/README.md), com uma interface em Streamlit e uma avaliação própria. Os detalhes e as instruções para rodar estão no [README da aplicação](src/aplicacao/README.md).
+
+1. **Grafo de casos.** Cada caso é ligado aos seus achados e diagnósticos (entidades negadas ficam de fora). As siglas são expandidas pela definição no próprio texto, e cada diagnóstico vira um descritor **MeSH** de doença, o que junta sinônimos.
+2. **Ranking.** Os K casos com mais achados em comum (cosseno com peso IDF) votam nos seus diagnósticos. Opcionalmente, as arestas `CAUSE` e `REVEALS` ligadas aos achados do caso somam evidência com peso λ.
+3. **Evidência.** Cada sugestão mostra os casos parecidos que têm o diagnóstico, com os achados em comum, e as relações do grafo que a apoiam.
+
+**Avaliação.** O ouro são os descritores MeSH de doença do artigo no PubMed (tópico principal) ou, quando o artigo não tem MeSH, as palavras-chave dos autores ligadas a um descritor. São 2.026 casos com ouro. Cada caso consulta o grafo sem ele mesmo e sem os outros casos do mesmo artigo, e sem os achados que já nomeiam o diagnóstico. Metade dos artigos escolhe K e λ; a outra metade (1.011 casos) dá o resultado. A métrica é o hit@k (um diagnóstico do ouro entre os k primeiros sugeridos).
+
+| Grafo | Método | hit@1 | hit@5 | hit@10 (IC 95%) | MRR |
+|---|---|---|---|---|---|
+| P1 | casos parecidos | 0.045 | 0.093 | 0.112 (0.094–0.131) | 0.066 |
+| P2 | casos parecidos | 0.045 | 0.066 | 0.094 (0.076–0.112) | 0.058 |
+| P3 | popularidade | 0.045 | 0.101 | 0.132 (0.110–0.152) | 0.075 |
+| P3 | só relações | 0.048 | 0.153 | 0.234 (0.208–0.264) | 0.105 |
+| P3 | casos parecidos | 0.092 | 0.238 | 0.318 (0.288–0.346) | 0.163 |
+| P3 | casos parecidos + relações (K=50, λ=0.5) | 0.094 | 0.239 | 0.319 (0.291–0.348) | 0.166 |
+| P3 | referência: diagnóstico citado no caso | 0.195 | 0.439 | 0.480 | 0.299 |
+
+Com o mesmo método, o grafo do P3 acerta cerca de 3 vezes mais que os do P1 e do P2, que conhecem só cerca de 50 doenças (o P3 conhece cerca de 1.460). Sozinhas, as relações do P3 já superam bem a popularidade; somadas aos casos parecidos, quase não mudam o resultado. A "referência" não é diagnóstico diferencial: ela só lê o diagnóstico escrito no texto.
+
+![Hit@k da aplicação](assets/images/aplicacao_hit_at_k.png)
+
+![Captura de Tela da Aplicação](assets/images/aplicacao-tela1.png)
 
 
 ## Como Modelos de Linguagem foram Usados
@@ -290,5 +336,5 @@ Os modelos de linguagem atuaram em **duas frentes complementares** ao longo do p
 ## Referências Bibliográficas
 
 - **BioBERT:** Lee, J., Yoon, W., Kim, S., Kim, D., Kim, S., So, C. H., & Kang, J. (2020). *BioBERT: a pre-trained biomedical language representation model for biomedical text mining*. Bioinformatics, 36(4), 1234–1240. https://doi.org/10.1093/bioinformatics/btz682
-- **MACCROBAT:** Caufield, J. H., Zhou, Y., Bai, Y., Liem, D. A., Garlid, A. O., Chang, K. W., ... & Ping, P. (2019). *A comprehensive typing system for information extraction from clinical narratives*. MedRxiv / Figshare Dataset: https://figshare.com/articles/dataset/MACCROBAT2018/9764942
-- **MultiCaRe:** Nievas Offidani, M., et al. (2026). *MultiCaRe: A Multimodal Clinical Case Report Dataset*. Data / Zenodo: https://doi.org/10.5281/zenodo.10079369
+- **MACCROBAT:** Caufield, J. H., Zhou, Y., Bai, Y., Liem, D. A., Garlid, A. O., Chang, K. W., ... & Ping, P. (2019). *A comprehensive typing system for information extraction from clinical narratives*. MedRxiv / Figshare Dataset: https://figshare.com/articles/dataset/MACCROBAT2020/9764942
+- **MultiCaRe:** Nievas Offidani, M., & Delrieux, C. (2024). *Dataset of clinical cases, images, image labels and captions from open access case reports from PubMed Central (1990–2023)*. Data in Brief, 52, 110008. Versão atualizada: Nievas Offidani, M., Roffet, F., González Galtier, M. C., Massiris, M., & Delrieux, C. (2025). *An Open-Source Clinical Case Dataset for Medical Image Classification and Multimodal AI Applications*. Data, 10(8), 123. https://doi.org/10.3390/data10080123. Dados: https://doi.org/10.5281/zenodo.10079369
