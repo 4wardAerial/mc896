@@ -6,6 +6,7 @@ Os casos com ouro são divididos ao meio: no dev escolhem-se K (vizinhos) e λ (
 
     python project3/src/aplicacao/avaliacao.py
 """
+import sys
 import numpy as np
 import pandas as pd
 
@@ -169,4 +170,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")   # o console do Windows (cp1252) não imprime "λ"
     main()
