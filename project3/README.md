@@ -194,7 +194,7 @@ Os arquivos de métricas consolidados são exportados na Seção 9 para `data/pr
 | P3 BioBERT | exact | 0.528 | 0.660 | 0.774 | 0.740 | 0.675 | 0.742 | 0.707 |
 | P3 BioBERT | overlap | 0.657 | 0.788 | 0.908 | 0.874 | 0.801 | 0.881 | 0.839 |
 
-![Comparação de F1 na Extração de Entidades](assets/images/f1_entidades.png)
+![Comparação de F1 na Extração de Entidades](assets/images/entidades_teste_f1.png)
 
 
 ### 2. Classificação de Negação e Incerteza (Teste MACCROBAT - P2 NegEx × P3 BioBERT)
@@ -209,7 +209,7 @@ Os arquivos de métricas consolidados são exportados na Seção 9 para `data/pr
 | P3 BioBERT | NEG | 0.819 | 0.957 | 0.883 | 161 |
 | P3 BioBERT | UNCERTAIN | 0.552 | 0.500 | 0.525 | 32 |
 
-![Comparação de F1 na Classificação de Negação](assets/images/f1_negacao.png)
+![Comparação de F1 na Classificação de Negação](assets/images/negacao_teste_f1.png)
 
 
 ### 3. Calibração do LLM (CAUSE, dev + teste do MACCROBAT)
@@ -265,7 +265,7 @@ Efeito do limiar por relação escolhido no dev, em comparação com o limiar fi
 | LLM | REVEALS | 0.824 | 0.852 | 0.819 | 0.888 |
 | LLM | TREATS | 0.712 | 0.712 | 0.587 | 0.902 |
 
-![Comparação de F1 na Extração de Relações](assets/images/f1_relacoes.png)
+![Comparação de F1 na Extração de Relações](assets/images/relacoes_f1.png)
 
 
 ### 5. Inferência no MultiCaRe e Comparação dos Grafos
@@ -287,9 +287,9 @@ Os três modelos rodaram em cadeia sobre os 3.056 casos do MultiCaRe (cerca de 9
 
 Os três grafos têm os mesmos 3.056 nós `Patient`. A tabela completa fica em `data/processed/results_graphs.csv`.
 
-![Tamanho dos Grafos P1, P2 e P3](assets/images/tamanho_grafos.png)
+![Tamanho dos Grafos P1, P2 e P3](assets/images/nos_arestas_grafo.png)
 
-![Visualização do Grafo P3](assets/images/grafo_p3.png)
+![Visualização do Grafo P3](assets/images/grafo_pmc9387390_01.png)
 
 
 ### Aplicação: apoio ao diagnóstico diferencial
