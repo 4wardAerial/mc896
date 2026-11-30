@@ -3,7 +3,7 @@
 
 ## Slides
 
-> `<Substituir pelo link para o PDF da apresentação em assets/slides/apresentacao-p3.pdf>`
+[Link para os slides da apresentação](https://docs.google.com/presentation/d/1XzYmtX5d0DQvTAKTLr42NxZCEjxujM-WOhrE0LB7qpE/edit?usp=sharing)
 
 
 ## Demonstração Executável
